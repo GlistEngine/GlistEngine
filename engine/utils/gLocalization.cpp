@@ -159,19 +159,19 @@ std::string gLocalization::localizeWord(const std::string& word) {
     const std::string& languagecolumn = columnlist[currentlanguage + 1];
     //gLogi("gLocalization") << word << ", " << currentlanguage << ", " << languageColumn << ", " << tablename;
 
-    std::string selectquery = "SELECT " + languagecolumn + " FROM " + tablename + " WHERE Key = '" + word + "'";
+    // Names quoted and the key's own quotes doubled, so that a key such as
+    // "Player's turn" is found rather than ending the statement early.
+    std::string selectquery = "SELECT \"" + languagecolumn + "\" FROM \"" + tablename + "\" WHERE Key = '" + gReplaceAll(word, "'", "''") + "'";
     localizedb.execute(selectquery);
 
+    // A row comes back as the statement's id, the delimiter, then the text,
+    // which may hold the delimiter itself: everything after the first one.
     std::string result = localizedb.getSelectData();
-    if (!result.empty()) {
-        // Handle the "|" splitting if needed
-        std::vector<std::string> parts = gSplitString(result, "|");
-        if (parts.size() > 1) {
-            return parts[1];
-        }
-        return result;
-    }
+    std::string delimiter = localizedb.getDelimiter();
+    size_t textstart = result.find(delimiter);
+    std::string text = textstart == std::string::npos ? "" : result.substr(textstart + delimiter.length());
 
-//	gLogw("gLocalization") << "Could not find word: " << word;
-    return word; // Return original word if translation not found
+    // No row, or one whose text is empty or NULL: the word itself.
+//	if(text.empty()) gLogw("gLocalization") << "Could not find word: " << word;
+    return text.empty() ? word : text;
 }
