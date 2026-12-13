@@ -116,10 +116,13 @@ if(ENABLE_TRACY)
 	FetchContent_Declare(
 	    tracy
 	    GIT_REPOSITORY https://github.com/wolfpld/tracy.git
-	    GIT_TAG v0.12.2  # or whatever version you want
+	    GIT_TAG v0.15.0
 	    GIT_SHALLOW TRUE
 	    GIT_PROGRESS TRUE
 	)
+	# Tracy's own CMake reads TRACY_ENABLE as it is configured and defaults it to
+	# OFF since 0.13, which builds a client with nothing in it; so it is set first.
+	set(TRACY_ENABLE ON CACHE BOOL "Tracy profiling enabled" FORCE)
 	FetchContent_MakeAvailable(tracy)
 	FetchContent_GetProperties(tracy)
 	if(tracy_POPULATED)
@@ -982,7 +985,6 @@ elseif(WIN32)
 		list(APPEND LINK_LIBS
 				ws2_32      # Windows Sockets API
 				wsock32     # Additional socket functions
-				${LIB_TRACY}
 		)
 	endif()
 elseif(LINUX)
@@ -1013,4 +1015,10 @@ elseif(APPLE)
 endif()
 
 # add lib dependencies
+# Tracy's client on every platform, not only Windows: its target also carries
+# the include path to tracy/Tracy.hpp, which gTracy.h needs.
+if(TRACY_ENABLE)
+	list(APPEND LINK_LIBS ${LIB_TRACY})
+endif()
+
 target_link_libraries(GlistEngine PUBLIC ${LINK_LIBS})
