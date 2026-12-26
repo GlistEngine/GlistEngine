@@ -542,7 +542,7 @@ set(GLIST_TARGET_DEFINES ${ENGINE_DIR}/types/gTargetDefines.h)
 if(MSVC)
 	target_compile_options(GlistEngine PUBLIC "/FI${GLIST_TARGET_DEFINES}")
 else()
-	target_compile_options(GlistEngine PUBLIC "SHELL:-include ${GLIST_TARGET_DEFINES}")
+	target_compile_options(GlistEngine PUBLIC "SHELL:-include \"${GLIST_TARGET_DEFINES}\"")
 endif()
 
 if(TRACY_ENABLE)
