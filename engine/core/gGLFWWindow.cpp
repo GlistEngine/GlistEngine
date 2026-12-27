@@ -38,20 +38,15 @@ static GLFWwindow* currentwindow = nullptr;
 // EmscriptenTouchEvent carries at most this many points.
 static const int WEB_TOUCH_MAX = 32;
 
-static ActionType touchActionOf(int eventtype, const EmscriptenTouchEvent* event) {
-	int changed = 0;
-	for (int i = 0; i < event->numTouches; i++) {
-		if (event->touches[i].isChanged) changed++;
-	}
+static ActionType touchActionOf(int eventtype, int touchcount) {
 	switch (eventtype) {
 		case EMSCRIPTEN_EVENT_TOUCHSTART:
-			return event->numTouches == changed ? ACTIONTYPE_DOWN : ACTIONTYPE_POINTER_DOWN;
-		case EMSCRIPTEN_EVENT_TOUCHEND:
-			return event->numTouches == changed ? ACTIONTYPE_UP : ACTIONTYPE_POINTER_UP;
-		case EMSCRIPTEN_EVENT_TOUCHCANCEL:
-			return ACTIONTYPE_CANCEL;
-		default:
+			return touchcount == 1 ? ACTIONTYPE_DOWN : ACTIONTYPE_POINTER_DOWN;
+		case EMSCRIPTEN_EVENT_TOUCHMOVE:
 			return ACTIONTYPE_MOVE;
+		default:
+			// A canceled touch releases its finger too, or it would stay down.
+			return touchcount == 1 ? ACTIONTYPE_UP : ACTIONTYPE_POINTER_UP;
 	}
 }
 
@@ -91,7 +86,6 @@ static EM_BOOL onTouch(int eventtype, const EmscriptenTouchEvent* event, void* u
 
 	int count = event->numTouches > WEB_TOUCH_MAX ? WEB_TOUCH_MAX : event->numTouches;
 	TouchInput inputs[WEB_TOUCH_MAX];
-	int actionindex = 0;
 	for (int i = 0; i < count; i++) {
 		const EmscriptenTouchPoint& point = event->touches[i];
 		inputs[i].type = INPUTTYPE_FINGER;
@@ -99,11 +93,15 @@ static EM_BOOL onTouch(int eventtype, const EmscriptenTouchEvent* event, void* u
 		inputs[i].pointerindex = i;
 		inputs[i].x = (int)(point.targetX * scalex);
 		inputs[i].y = (int)(point.targetY * scaley);
-		if (point.isChanged) actionindex = i;
 	}
 
-	gTouchEvent touchevent(count, inputs, actionindex, touchActionOf(eventtype, event));
-	handle->callEvent(touchevent);
+	// An event names a single finger in its action index, while the browser packs
+	// every finger that changed into one callback, so each of them gets its own.
+	for (int i = 0; i < count; i++) {
+		if (!event->touches[i].isChanged) continue;
+		gTouchEvent touchevent(count, inputs, i, touchActionOf(eventtype, count));
+		handle->callEvent(touchevent);
+	}
 	return EM_TRUE;
 }
 #endif
