@@ -124,6 +124,12 @@ if(ENABLE_TRACY)
 	# OFF since 0.13, which builds a client with nothing in it; so it is set first.
 	set(TRACY_ENABLE ON CACHE BOOL "Tracy profiling enabled" FORCE)
 	FetchContent_MakeAvailable(tracy)
+	# Tracy's client is a static library linked into the engine, which is a shared
+	# one: without position independent code, Linux refuses to link it
+	# ("relocation R_X86_64_TPOFF32 ... can not be used when making a shared object").
+	if(TARGET TracyClient)
+		set_target_properties(TracyClient PROPERTIES POSITION_INDEPENDENT_CODE ON)
+	endif()
 	FetchContent_GetProperties(tracy)
 	if(tracy_POPULATED)
 		message(STATUS "Tracy successfully downloaded and configured")
