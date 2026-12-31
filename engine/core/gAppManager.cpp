@@ -1019,6 +1019,8 @@ bool gAppManager::onAppPauseEvent(gAppPauseEvent& event) {
 
 bool gAppManager::onAppResumeEvent(gAppResumeEvent& event) {
     submitToMainThread([this]() {
+		// The time away is not a frame of the app.
+		starttime = AppClock::now();
 		if (app) {
 			app->resume();
 		}
